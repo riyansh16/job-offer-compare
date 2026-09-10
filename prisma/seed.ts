@@ -294,6 +294,8 @@ async function main() {
       hqLocation: 'Remote / US', industry: 'Global Payroll', size: '5000+' },
     { name: 'Remote.com', slug: 'remote-com', tickerSymbol: null, isPublic: false,
       hqLocation: 'Remote', industry: 'Global Payroll', size: '1500+' },
+    { name: 'Multiplier', slug: 'multiplier', tickerSymbol: null, isPublic: false,
+      hqLocation: 'New York, NY', industry: 'HR Services / HRMS', size: '500+' },
     { name: 'BambooHR', slug: 'bamboohr', tickerSymbol: null, isPublic: false,
       hqLocation: 'Lindon, UT', industry: 'HR SaaS', size: '1500+' },
     { name: 'Blind', slug: 'blind', tickerSymbol: null, isPublic: false,
