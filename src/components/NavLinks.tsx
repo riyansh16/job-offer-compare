@@ -31,7 +31,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   return (
     <>
       {/* Desktop link bar */}
-      <ul className="hidden items-center gap-1 sm:flex">
+      <ul className="hidden items-center gap-1 xl:flex">
         {items.map((item) => {
           const active = isActive(item.href);
           return (
@@ -55,7 +55,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
       {/* Mobile hamburger */}
       <button
         type="button"
-        className="btn-ghost h-9 w-9 p-0 sm:hidden"
+        className="btn-ghost h-9 w-9 p-0 xl:hidden"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={open ? 'Close navigation' : 'Open navigation'}
@@ -68,12 +68,12 @@ export function NavLinks({ items }: { items: NavItem[] }) {
         <>
           <div
             aria-hidden
-            className="fixed inset-0 top-14 z-20 bg-black/40 backdrop-blur-sm sm:hidden"
+            className="fixed inset-0 top-14 z-20 bg-black/40 backdrop-blur-sm xl:hidden"
             onClick={() => setOpen(false)}
           />
           <ul
             role="menu"
-            className="fixed inset-x-0 top-14 z-30 border-b bg-[rgb(var(--card))] p-2 shadow-md sm:hidden"
+            className="fixed inset-x-0 top-14 z-30 border-b bg-[rgb(var(--card))] p-2 shadow-md xl:hidden"
           >
             {items.map((item) => {
               const active = isActive(item.href);

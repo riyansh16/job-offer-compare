@@ -25,6 +25,8 @@ export default auth((req: NextRequest & { auth: unknown }) => {
   const { pathname } = req.nextUrl;
   if (
     PUBLIC_PATHS.includes(pathname) ||
+    pathname === '/api/cron/referrals-cleanup' ||
+    pathname === '/api/cron/referrals-notifications' ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/companies/')
   ) {

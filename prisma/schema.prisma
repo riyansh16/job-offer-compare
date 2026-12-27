@@ -55,6 +55,10 @@ model User {
   offers         JobOffer[]
   comparisons    Comparison[]
   weightProfiles WeightProfile[]
+  referralProviderApplications ReferralProviderApplication[]
+  referralAssessmentQuotas ReferralAssessmentQuota[]
+  referralRequests ReferralRequest[]
+  claimedReferralJobs ReferralJob[] @relation("ReferralJobClaimant")
 }
 
 model Account {
@@ -168,6 +172,128 @@ model Company {
 
   offers            JobOffer[]
   sentiments        ReviewSentiment[]
+  referralProviderApplications ReferralProviderApplication[]
+  referralRequests  ReferralRequest[]
+}
+
+enum ReferralProviderStatus {
+  PENDING
+  APPROVED
+  REVOKED
+}
+
+model ReferralProviderApplication {
+  id          String                 @id @default(cuid())
+  userId      String
+  companyId   String
+  name        String
+  email       String
+  linkedinUrl String
+  status      ReferralProviderStatus @default(PENDING)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  reviewedAt  DateTime?
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     Company                @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  referralNotifications ReferralNotificationOutbox[]
+
+  @@unique([userId, companyId])
+  @@index([companyId, status])
+}
+
+model ReferralAssessmentQuota {
+  userId      String
+  day         DateTime @db.Date
+  attempts    Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+enum ReferralRequestStatus {
+  STAGING
+  OPEN
+  COMPLETED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum ReferralJobStatus {
+  OPEN
+  REFERRED
+  WITHDRAWN
+  EXPIRED
+}
+
+model ReferralRequest {
+  id              String                @id @default(cuid())
+  candidateId     String
+  companyId       String
+  status          ReferralRequestStatus @default(OPEN)
+  resumeObjectKey String?
+  consentedAt     DateTime
+  createdAt       DateTime              @default(now())
+  expiresAt       DateTime
+  cleanupLastAttemptAt DateTime?
+
+  candidate       User                  @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  company         Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobs            ReferralJob[]
+  notifications   ReferralNotificationOutbox[]
+
+  @@unique([id, candidateId, companyId])
+  @@index([candidateId, status])
+  @@index([companyId, status, expiresAt])
+}
+
+model ReferralJob {
+  id             String            @id @default(cuid())
+  requestId      String
+  candidateId    String
+  companyId      String
+  url            String
+  activeJobUrl   String?
+  status         ReferralJobStatus @default(OPEN)
+  claimedById    String?
+  claimExpiresAt DateTime?
+  referredAt     DateTime?
+  createdAt      DateTime          @default(now())
+
+  request        ReferralRequest   @relation(fields: [requestId, candidateId, companyId], references: [id, candidateId, companyId], onDelete: Cascade)
+  claimedBy      User?             @relation("ReferralJobClaimant", fields: [claimedById], references: [id], onDelete: SetNull)
+
+  @@unique([candidateId, companyId, activeJobUrl])
+  @@index([requestId, status])
+  @@index([claimedById, claimExpiresAt])
+}
+
+enum ReferralNotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+model ReferralNotificationOutbox {
+  id                    String                    @id @default(cuid())
+  requestId             String
+  providerApplicationId String
+  status                ReferralNotificationStatus @default(PENDING)
+  attempts              Int                       @default(0)
+  nextAttemptAt         DateTime                  @default(now())
+  lockedUntil           DateTime?
+  sentAt                DateTime?
+  lastErrorCode         String?
+  createdAt             DateTime                  @default(now())
+
+  request             ReferralRequest            @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  providerApplication ReferralProviderApplication @relation(fields: [providerApplicationId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, providerApplicationId])
+  @@index([status, nextAttemptAt])
+  @@index([lockedUntil])
 }
 
 model JobOffer {

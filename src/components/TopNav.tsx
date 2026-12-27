@@ -29,6 +29,7 @@ export function TopNav() {
         { href: '/offers', label: 'Offers' },
         { href: '/comparisons', label: 'Comparisons' },
         { href: '/companies', label: 'Companies' },
+        { href: '/referrals', label: 'Referrals' },
         ...(isAdmin ? [{ href: '/admin/stats', label: 'Admin' }] : []),
       ]
     : [];
@@ -121,7 +122,7 @@ function UserBadge({
         </span>
       )}
       <span className="sr-only">Signed in as {displayName}</span>
-      <span className="hidden text-[rgb(var(--muted-foreground))] lg:inline">{displayName}</span>
+      <span className="hidden max-w-32 truncate text-[rgb(var(--muted-foreground))] lg:inline-block">{displayName}</span>
     </span>
   );
 }

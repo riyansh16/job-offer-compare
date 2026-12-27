@@ -10,7 +10,7 @@ import { GoogleSignInButton } from '@/components/AuthForms';
 // calling auth() on the server in the client-navbar refactor.)
 export const dynamic = 'force-dynamic';
 
-export default function SignUpPage() {
+export default function SignUpPage({ searchParams }: { searchParams?: { callbackUrl?: string } }) {
   const googleEnabled = !!process.env.AUTH_GOOGLE_ID && !!process.env.AUTH_GOOGLE_SECRET;
   return (
     <div className="mx-auto max-w-md py-12">
@@ -20,7 +20,7 @@ export default function SignUpPage() {
           Use your Google account to get started — we&apos;ll create your profile automatically.
         </p>
         {googleEnabled ? (
-          <GoogleSignInButton />
+          <GoogleSignInButton callbackUrl={searchParams?.callbackUrl} />
         ) : (
           <p className="text-sm text-[rgb(var(--danger))]">
             Google sign-in isn&apos;t configured. Please contact the admin.
@@ -28,7 +28,7 @@ export default function SignUpPage() {
         )}
         <p className="text-center text-sm text-[rgb(var(--muted-foreground))]">
           Already have an account?{' '}
-          <Link href="/auth/signin" className="text-[rgb(var(--primary))] underline">
+          <Link href={searchParams?.callbackUrl ? `/auth/signin?callbackUrl=${encodeURIComponent(searchParams.callbackUrl)}` : '/auth/signin'} className="text-[rgb(var(--primary))] underline">
             Sign in
           </Link>
         </p>

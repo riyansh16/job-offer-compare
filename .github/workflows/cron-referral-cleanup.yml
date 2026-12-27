@@ -1,0 +1,40 @@
+name: Referral cleanup
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: referral-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: ${{ vars.REFERRAL_CLEANUP_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Run referral cleanup
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          REFERRAL_CLEANUP_ENABLED: ${{ vars.REFERRAL_CLEANUP_ENABLED }}
+        run: |
+          if [ "$REFERRAL_CLEANUP_ENABLED" != 'true' ]; then
+            echo 'Referral cleanup is disabled.'
+            exit 0
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo '::error::CRON_SECRET is not configured.'
+            exit 1
+          fi
+          status=$(curl --silent --show-error --max-time 150 --output /dev/null --write-out '%{http_code}' \
+            --request POST --header "Authorization: Bearer $CRON_SECRET" \
+            https://offerlens.in/api/cron/referrals-cleanup)
+          if [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Referral cleanup failed with HTTP status $status."
+            exit 1
+          fi
+          echo "Referral cleanup completed with HTTP status $status."

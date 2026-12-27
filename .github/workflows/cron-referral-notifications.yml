@@ -1,0 +1,40 @@
+name: Referral notifications
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: referral-notifications
+  cancel-in-progress: false
+
+jobs:
+  notifications:
+    if: ${{ vars.REFERRAL_NOTIFICATIONS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Process referral notification outbox
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          REFERRAL_NOTIFICATIONS_ENABLED: ${{ vars.REFERRAL_NOTIFICATIONS_ENABLED }}
+        run: |
+          if [ "$REFERRAL_NOTIFICATIONS_ENABLED" != 'true' ]; then
+            echo 'Referral notifications are disabled.'
+            exit 0
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo '::error::CRON_SECRET is not configured.'
+            exit 1
+          fi
+          status=$(curl --silent --show-error --max-time 150 --output /dev/null --write-out '%{http_code}' \
+            --request POST --header "Authorization: Bearer $CRON_SECRET" \
+            https://offerlens.in/api/cron/referrals-notifications)
+          if [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Referral notification processing failed with HTTP status $status."
+            exit 1
+          fi
+          echo "Referral notifications processed with HTTP status $status."

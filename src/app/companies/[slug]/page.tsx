@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
@@ -66,6 +67,22 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           </a>
         )}
       </header>
+
+      <section className="border-y py-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">Referrals</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {process.env.REFERRAL_ASSESSMENT_ENABLED === 'true' ? (
+            <Link className="btn-primary" href={`/referrals/request/${company.slug}`}>Request a referral</Link>
+          ) : (
+            <button type="button" className="btn-primary" disabled title="Coming soon">
+              Request a referral <span className="text-xs">(coming soon)</span>
+            </button>
+          )}
+          <Link className="btn-outline" href={`/referrals/providers/apply/${company.slug}`}>
+            Offer referrals
+          </Link>
+        </div>
+      </section>
 
       <section className="card grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
         <Stat label="Industry" value={company.industry ?? '—'} />

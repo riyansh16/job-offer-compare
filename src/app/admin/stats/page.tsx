@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getAdminEmail } from '@/lib/admin';
 import { ClientDate } from '@/components/ui/ClientDate';
@@ -226,6 +227,7 @@ export default async function AdminStatsPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold">Admin · Usage stats</h1>
+        <Link className="link text-sm" href="/admin/referral-providers">Referral provider applications</Link>
         <p className="text-sm text-[rgb(var(--muted-foreground))]">
           Signed in as {adminEmail}. Your own account is excluded from every
           metric below. Refresh the page to update.

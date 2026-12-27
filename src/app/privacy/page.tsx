@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteUrl}/privacy` },
 };
 
-const LAST_UPDATED = 'June 21, 2026';
+const LAST_UPDATED = 'December 27, 2026';
 const CONTACT_EMAIL = 'riyansh2502@gmail.com';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/riyansh16';
 
@@ -66,6 +66,18 @@ export default function PrivacyPage() {
             understand product activity (admin dashboard).
           </li>
           <li>
+            <strong>Referral provider applications.</strong> If you apply to
+            offer referrals, we store your name, account email, LinkedIn profile
+            URL, company, and application status for manual review and provider
+            access. We do not automatically verify or scrape LinkedIn profiles.
+          </li>
+          <li>
+            <strong>Referral assessments.</strong> If you consent to an assessment,
+            your PDF resume and job links are processed to compare your experience
+            with the openings. The application does not currently store the resume
+            or submit referral requests.
+          </li>
+          <li>
             <strong>Offer details you enter.</strong> Company, role, base
             salary, bonus, equity grants, sign-on bonus, benefits, and work
             mode. This data is the product.
@@ -99,8 +111,10 @@ export default function PrivacyPage() {
             (compensation numbers, weights, normalized scores, and company
             names) is sent to Azure OpenAI for analysis. Microsoft&rsquo;s
             commercial Azure OpenAI service does not use customer data to
-            train its models. Your name and email are never included in the
-            prompt.
+            train its models. Your name and email are not included in comparison
+            verdict prompts. With your consent, referral assessments send the
+            extracted resume and public job text to Azure OpenAI; a resume may
+            contain your name, email, and other personal information.
           </li>
           <li>
             <strong>Google Gemini (Google).</strong> Used only to fetch public
@@ -140,6 +154,7 @@ export default function PrivacyPage() {
           us — see contact below), we delete your user row, which cascades
           to: all your offers, all your comparisons, all your saved AI
           insights, your weight profile presets, and your sign-in telemetry.
+          Referral provider applications are also deleted with your account.
           The catalog of public companies you compared against is shared
           across users and is not deleted.
         </p>

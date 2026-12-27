@@ -7,9 +7,10 @@ import { signInWithGoogle } from '@/lib/auth-actions';
  * see docs/GOOGLE-OAUTH.md for the rationale (email-verified by Google,
  * no password storage, no reset flow, no dictionary-attack surface).
  */
-export function GoogleSignInButton({ label = 'Continue with Google' }: { label?: string }) {
+export function GoogleSignInButton({ label = 'Continue with Google', callbackUrl }: { label?: string; callbackUrl?: string }) {
   return (
     <form action={signInWithGoogle}>
+      {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
       <button type="submit" className="btn-outline w-full">
         <GoogleLogo />
         {label}
