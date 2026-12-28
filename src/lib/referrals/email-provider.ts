@@ -19,7 +19,6 @@ export type ProviderApplicationReviewEmail = {
 
 export type CandidateReferredEmail = {
   recipient: string;
-  providerName: string;
   companyName: string;
   jobUrl: string;
   referralsUrl: string;
@@ -183,10 +182,10 @@ export async function sendCandidateReferredEmail(email: CandidateReferredEmail):
     senderAddress,
     email.recipient,
     `Your ${email.companyName} referral has been submitted via OfferLens`,
-    `${email.providerName} at ${email.companyName}, from OfferLens, marked your referral as submitted.\n\nRole: ${email.jobUrl}\n\nView your referral requests in OfferLens: ${email.referralsUrl}\n\nThis status means the referrer submitted the referral. It does not guarantee an interview or offer.`,
+    `An approved ${email.companyName} referrer on OfferLens marked your referral as submitted.\n\nRole: ${email.jobUrl}\n\nView your referral requests in OfferLens: ${email.referralsUrl}\n\nThis status means the referrer submitted the referral. It does not guarantee an interview or offer.`,
     formatEmailHtml(
       `Referral submitted at ${email.companyName}`,
-      `${email.providerName} at ${email.companyName}, from OfferLens, marked your referral as submitted.\n\nRole: ${email.jobUrl}`,
+      `An approved ${email.companyName} referrer on OfferLens marked your referral as submitted.\n\nRole: ${email.jobUrl}`,
       'View my referrals',
       email.referralsUrl,
       'Being marked as referred does not guarantee an interview, hiring decision or offer.',

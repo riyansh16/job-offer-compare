@@ -43,10 +43,10 @@ export default async function ReferralsPage() {
         <div className="space-y-1">
           <h2 className="font-semibold">Request a referral</h2>
           <p className="text-sm text-[rgb(var(--muted-foreground))]">
-            {process.env.REFERRAL_ASSESSMENT_ENABLED === 'true' ? 'Choose a company to assess your roles.' : 'Coming soon'}
+            {process.env.REFERRAL_REQUESTS_ENABLED === 'true' ? 'Send up to three roles to referrers at a company.' : 'Coming soon'}
           </p>
         </div>
-        {process.env.REFERRAL_ASSESSMENT_ENABLED === 'true' ? (
+        {process.env.REFERRAL_REQUESTS_ENABLED === 'true' ? (
           <Link href="/referrals/request" className="btn-primary">Request a referral</Link>
         ) : (
           <button

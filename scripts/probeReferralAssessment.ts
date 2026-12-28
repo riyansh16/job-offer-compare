@@ -63,8 +63,8 @@ async function main() {
   if (!job.ok) throw new Error('Job page could not be read.');
   for (const [name, resume] of Object.entries(resumes)) {
     for (let run = 1; run <= 3; run++) {
-      const { status, matches, gaps } = await assessReferralJob(company, job.text, resume);
-      console.log(`${name} #${run}: ${status} matches=${matches.length} gaps=${gaps.length}`);
+      const { status, reasons } = await assessReferralJob(company, job.text, resume);
+      console.log(`${name} #${run}: ${status} reasons=${JSON.stringify(reasons)}`);
     }
   }
 }

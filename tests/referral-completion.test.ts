@@ -2,12 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(), lock: vi.fn(), updateJob: vi.fn(), count: vi.fn(),
-  updateRequest: vi.fn(), cleanup: vi.fn(), findJob: vi.fn(), findReferred: vi.fn(), findProvider: vi.fn(), sendReferred: vi.fn(),
+  updateRequest: vi.fn(), cleanup: vi.fn(), findJob: vi.fn(), findReferred: vi.fn(), sendReferred: vi.fn(),
 }));
 vi.mock('@/lib/db', () => ({ prisma: {
   $transaction: mocks.transaction,
   referralJob: { findFirst: mocks.findJob, findUnique: mocks.findReferred },
-  referralProviderApplication: { findUnique: mocks.findProvider },
 } }));
 vi.mock('@/lib/referrals/email-provider', () => ({ sendCandidateReferredEmail: mocks.sendReferred }));
 vi.mock('@/lib/referrals/request-cleanup', () => ({ cleanupReferralRequest: mocks.cleanup }));
@@ -79,16 +78,11 @@ describe('referral authorization and completion', () => {
   it('emails the candidate who owns the referred job', async () => {
     mocks.findReferred.mockResolvedValue({
       url: 'https://example.com/job',
-      request: { candidate: { email: 'candidate@example.com' }, company: { id: 'company', name: 'Example Co' } },
+      request: { candidate: { email: 'candidate@example.com' }, company: { name: 'Example Co' } },
     });
-    mocks.findProvider.mockResolvedValue({ name: 'Jane Doe' });
-    await notifyCandidateReferred('provider', 'job');
-    expect(mocks.findProvider).toHaveBeenCalledWith({
-      where: { userId_companyId: { userId: 'provider', companyId: 'company' } },
-      select: { name: true },
-    });
+    await notifyCandidateReferred('job');
     expect(mocks.sendReferred).toHaveBeenCalledWith({
-      recipient: 'candidate@example.com', providerName: 'Jane Doe', companyName: 'Example Co', jobUrl: 'https://example.com/job',
+      recipient: 'candidate@example.com', companyName: 'Example Co', jobUrl: 'https://example.com/job',
       referralsUrl: expect.stringMatching(/\/referrals$/),
     });
   });

@@ -47,7 +47,7 @@ describe('referral submission', () => {
     mocks.quota.mockResolvedValue(true);
     mocks.extract.mockResolvedValue({ ok: true, text: 'private resume text' });
     mocks.fetch.mockResolvedValue({ ok: true, text: 'job text' });
-    mocks.assess.mockResolvedValue({ status: 'LIKELY_FIT', matches: [], gaps: [] });
+    mocks.assess.mockResolvedValue({ status: 'LIKELY_FIT', reasons: [] });
     mocks.key.mockReturnValue('resumes/key.pdf');
     mocks.create.mockResolvedValue({ id: 'request' });
     mocks.upload.mockResolvedValue(undefined);
@@ -114,20 +114,27 @@ describe('referral submission', () => {
   });
 
   it('does not trust client verdicts and rejects zero server-side matches', async () => {
-    mocks.assess.mockResolvedValue({ status: 'NOT_LIKELY_FIT' });
-    expect((await POST(request({ tamper: true }))).status).toBe(422);
+    mocks.assess.mockResolvedValue({ status: 'NOT_LIKELY_FIT', reasons: ['8+ years in sales'] });
+    const response = await POST(request({ tamper: true }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ requestId: null, results: [
+      { url: 'https://example.com/job', outcome: 'NOT_FIT', reasons: ['8+ years in sales'] },
+    ] });
     expect(mocks.assess).toHaveBeenCalledWith('Example', 'job text', 'private resume text');
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.upload).not.toHaveBeenCalled();
   });
 
   it('only submits independently assessed likely fits and stages before upload', async () => {
-    mocks.assess.mockResolvedValueOnce({ status: 'LIKELY_FIT' }).mockResolvedValueOnce({ status: 'NOT_LIKELY_FIT' });
+    mocks.assess.mockResolvedValueOnce({ status: 'LIKELY_FIT', reasons: [] }).mockResolvedValueOnce({ status: 'NOT_LIKELY_FIT', reasons: ['PhD'] });
     mocks.providers.mockResolvedValueOnce([{ id: 'provider' }, { id: 'provider-2' }]);
     const before = Date.now();
     const response = await POST(request({ tamper: true, links: ['https://example.com/one', 'https://example.com/two'] }));
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ requestId: 'request', submittedLinks: ['https://example.com/one'] });
+    expect(await response.json()).toEqual({ requestId: 'request', results: [
+      { url: 'https://example.com/one', outcome: 'ACCEPTED', reasons: [] },
+      { url: 'https://example.com/two', outcome: 'NOT_FIT', reasons: ['PhD'] },
+    ] });
     expect(response.headers.get('cache-control')).toBe('no-store');
     const staged = mocks.create.mock.calls[0][0].data;
     expect(staged).toMatchObject({ candidateId: 'candidate', companyId: 'company', status: 'STAGING', resumeObjectKey: 'resumes/key.pdf' });
@@ -161,7 +168,9 @@ describe('referral submission', () => {
 
   it('does not assess an unreadable job or create a request', async () => {
     mocks.fetch.mockResolvedValue({ ok: false });
-    expect((await POST(request())).status).toBe(422);
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ requestId: null, results: [{ outcome: 'NOT_CHECKED' }] });
     expect(mocks.assess).not.toHaveBeenCalled();
     expect(mocks.create).not.toHaveBeenCalled();
   });

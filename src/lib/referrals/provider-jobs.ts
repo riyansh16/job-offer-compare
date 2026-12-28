@@ -3,26 +3,20 @@ import { siteUrl } from '@/lib/site';
 import { sendCandidateReferredEmail } from './email-provider';
 import { cleanupReferralRequest } from './request-cleanup';
 
-export async function notifyCandidateReferred(providerId: string, jobId: string): Promise<void> {
+export async function notifyCandidateReferred(jobId: string): Promise<void> {
   const job = await prisma.referralJob.findUnique({
     where: { id: jobId },
     select: {
       url: true,
       request: { select: {
         candidate: { select: { email: true } },
-        company: { select: { id: true, name: true } },
+        company: { select: { name: true } },
       } },
     },
   });
   if (!job) return;
-  const provider = await prisma.referralProviderApplication.findUnique({
-    where: { userId_companyId: { userId: providerId, companyId: job.request.company.id } },
-    select: { name: true },
-  });
-  if (!provider) return;
   await sendCandidateReferredEmail({
     recipient: job.request.candidate.email,
-    providerName: provider.name,
     companyName: job.request.company.name,
     jobUrl: job.url,
     referralsUrl: `${siteUrl}/referrals`,

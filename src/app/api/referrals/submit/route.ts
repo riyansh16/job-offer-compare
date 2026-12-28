@@ -79,18 +79,21 @@ export async function POST(request: Request): Promise<Response> {
       return error('Referral assessment is not configured.', 503);
     }
     if (!isAdminEmail(session?.user?.email) && !await consumeAssessmentQuota(userId)) {
-      return error('Daily assessment limit reached. Try again tomorrow.', 429);
+      return error('Daily referral request limit reached. Try again tomorrow.', 429);
     }
 
     const pdf = Buffer.from(await file.arrayBuffer());
     const resume = await extractResumeText(pdf, file.type);
     if (!resume.ok) return error(resume.message, 422);
-    const verdicts = await Promise.all(links.data.map(async (url) => {
+    const results = await Promise.all(links.data.map(async (url) => {
       const job = await fetchJobPosting(url);
-      return job.ok && (await assessReferralJob(company.name, job.text, resume.text)).status === 'LIKELY_FIT' ? url : null;
+      if (!job.ok) return { url, outcome: 'NOT_CHECKED' as const, reasons: [] };
+      const { status, reasons } = await assessReferralJob(company.name, job.text, resume.text);
+      if (status === 'LIKELY_FIT') return { url, outcome: 'ACCEPTED' as const, reasons: [] };
+      return { url, outcome: status === 'NOT_LIKELY_FIT' ? 'NOT_FIT' as const : 'NOT_CHECKED' as const, reasons };
     }));
-    const eligible = verdicts.filter((url): url is string => url !== null);
-    if (!eligible.length) return error('No submitted jobs could be verified as likely fits.', 422);
+    const eligible = results.filter(({ outcome }) => outcome === 'ACCEPTED').map(({ url }) => url);
+    if (!eligible.length) return NextResponse.json({ requestId: null, results }, { headers: { 'Cache-Control': 'no-store' } });
 
     const objectKey = createResumeObjectKey();
     const stagedAt = new Date();
@@ -138,7 +141,7 @@ export async function POST(request: Request): Promise<Response> {
         console.error('Referral provider notifications could not be processed.');
       });
     }
-    return NextResponse.json({ requestId: staged.id, submittedLinks: eligible }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ requestId: staged.id, results }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
   } catch (caught) {
     if (typeof caught === 'object' && caught !== null && 'code' in caught && caught.code === 'P2002') {
       return error('A referral request for one of these jobs is already active.', 409);

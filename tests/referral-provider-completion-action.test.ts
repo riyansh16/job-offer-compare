@@ -43,7 +43,7 @@ describe('mark referred action', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.notify.mockRejectedValueOnce(new Error('email unavailable'));
     expect(await markInboxJobReferred('job')).toEqual({ success: true });
-    expect(mocks.notify).toHaveBeenCalledWith('provider', 'job');
+    expect(mocks.notify).toHaveBeenCalledWith('job');
   });
 
   it('reports an unavailable job when authorization changes', async () => {

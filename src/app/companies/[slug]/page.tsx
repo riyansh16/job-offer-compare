@@ -71,7 +71,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
       <section className="border-y py-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">Referrals</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {process.env.REFERRAL_ASSESSMENT_ENABLED === 'true' ? (
+          {process.env.REFERRAL_REQUESTS_ENABLED === 'true' ? (
             <Link className="btn-primary" href={`/referrals/request/${company.slug}`}>Request a referral</Link>
           ) : (
             <button type="button" className="btn-primary" disabled title="Coming soon">

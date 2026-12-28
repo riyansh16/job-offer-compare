@@ -82,7 +82,6 @@ describe('referral email provider', () => {
   it('sends a branded candidate referral confirmation', async () => {
     await sendCandidateReferredEmail({
       recipient: 'candidate@example.com',
-      providerName: 'Jane Doe',
       companyName: 'Example Co',
       jobUrl: 'https://example.com/job',
       referralsUrl: 'https://offerlens.in/referrals',
@@ -91,7 +90,8 @@ describe('referral email provider', () => {
     const [message] = mocks.beginSend.mock.calls[0];
     expect(message.recipients.to).toEqual([{ address: 'candidate@example.com' }]);
     expect(message.content.subject).toBe('Your Example Co referral has been submitted via OfferLens');
-    expect(message.content.plainText).toContain('Jane Doe at Example Co, from OfferLens');
+    expect(message.content.plainText).toContain('An approved Example Co referrer on OfferLens');
+    expect(message.content.html).toContain('An approved Example Co referrer on OfferLens');
     expect(message.content.plainText).toContain('does not guarantee an interview or offer');
     expect(message.content.plainText).toContain('https://example.com/job');
     expect(message.content.html).toContain('View my referrals');

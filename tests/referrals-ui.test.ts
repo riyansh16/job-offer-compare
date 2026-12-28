@@ -34,7 +34,7 @@ import CompanyReferralRequestPage from '../src/app/referrals/request/[slug]/page
 describe('referrals hub', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv('REFERRAL_ASSESSMENT_ENABLED', 'false');
+    vi.stubEnv('REFERRAL_REQUESTS_ENABLED', 'false');
     vi.stubEnv('REFERRAL_PROVIDER_PORTAL_ENABLED', 'false');
     mocks.auth.mockResolvedValue({ user: { id: 'candidate' } });
     mocks.findMany.mockResolvedValue([]);
@@ -61,20 +61,22 @@ describe('referrals hub', () => {
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { candidateId: 'candidate' } }));
   });
 
-  it('links enabled referral requests to the general assessment form', async () => {
-    vi.stubEnv('REFERRAL_ASSESSMENT_ENABLED', 'true');
+  it('links enabled referral requests to the general request form', async () => {
+    vi.stubEnv('REFERRAL_REQUESTS_ENABLED', 'true');
     const markup = renderToStaticMarkup(await ReferralsPage());
     expect(markup).toContain('href="/referrals/request"');
   });
 
   it('routes the request entry to a form listing only companies with approved providers', async () => {
-    vi.stubEnv('REFERRAL_ASSESSMENT_ENABLED', 'true');
+    vi.stubEnv('REFERRAL_REQUESTS_ENABLED', 'true');
     mocks.companies.mockResolvedValue([{ name: 'Microsoft', slug: 'microsoft' }]);
     const markup = renderToStaticMarkup(await ReferralRequestFormPage());
 
     expect(markup).toContain('Request a referral');
     expect(markup).toContain('Company <span aria-hidden="true">*</span>');
     expect(markup).toContain('<option value="microsoft">Microsoft</option>');
+    expect(markup).toContain('Submit referral request');
+    expect(markup).not.toMatch(/assess/i);
     expect(markup).toContain('Only companies with an approved referral provider are listed.');
     expect(markup).toContain('href="/referrals/providers/apply"');
     expect(mocks.companies).toHaveBeenCalledWith({
@@ -85,7 +87,7 @@ describe('referrals hub', () => {
   });
 
   it('links provider applications when no companies have approved providers', async () => {
-    vi.stubEnv('REFERRAL_ASSESSMENT_ENABLED', 'true');
+    vi.stubEnv('REFERRAL_REQUESTS_ENABLED', 'true');
     mocks.companies.mockResolvedValue([]);
     const markup = renderToStaticMarkup(await ReferralRequestFormPage());
     expect(markup).toContain('No referral providers available');
@@ -93,7 +95,7 @@ describe('referrals hub', () => {
   });
 
   it('links to a company-specific provider application when that company has no approved provider', async () => {
-    vi.stubEnv('REFERRAL_ASSESSMENT_ENABLED', 'true');
+    vi.stubEnv('REFERRAL_REQUESTS_ENABLED', 'true');
     const markup = renderToStaticMarkup(await CompanyReferralRequestPage({
       params: Promise.resolve({ slug: 'microsoft' }),
     }));
