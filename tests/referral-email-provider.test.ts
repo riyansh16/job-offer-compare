@@ -15,7 +15,12 @@ vi.mock('@azure/identity', () => ({
   ManagedIdentityCredential: mocks.ManagedIdentityCredential,
 }));
 
-import { createReferralEmailProvider, sendProviderApplicationReviewEmail } from '@/lib/referrals/email-provider';
+import {
+  createReferralEmailProvider,
+  sendCandidateReferredEmail,
+  sendProviderApplicationReviewEmail,
+  sendProviderApprovedEmail,
+} from '@/lib/referrals/email-provider';
 
 describe('referral email provider', () => {
   beforeEach(() => {
@@ -48,7 +53,12 @@ describe('referral email provider', () => {
     const [message] = mocks.beginSend.mock.calls[0];
     expect(message.senderAddress).toBe('referrals@example.azurecomm.net');
     expect(message.recipients.to).toEqual([{ address: 'provider@example.com' }]);
-    expect(message.content.plainText).toContain('Candidate information is only available after you sign in.');
+    expect(message.content.subject).toBe('New referral requests for Example Co from OfferLens');
+    expect(message.content.plainText).toContain('Open OfferLens');
+    expect(message.content.plainText).toContain('https://offerlens.in/referrals/providers/inbox');
+    expect(message.content.html).toContain('<h1');
+    expect(message.content.html).toContain('Open provider inbox');
+    expect(message.content.html).toContain('https://offerlens.in/referrals/providers/inbox');
     expect(message.content.plainText).not.toContain('resume');
     expect(mocks.pollUntilDone).toHaveBeenCalledOnce();
   });
@@ -62,9 +72,45 @@ describe('referral email provider', () => {
 
     const [message] = mocks.beginSend.mock.calls[0];
     expect(message.content.subject).toContain('Example Co');
+    expect(message.content.subject).toContain('provider application');
     expect(message.content.plainText).toContain('http://localhost:3000/admin/referral-providers');
+    expect(message.content.html).toContain('Review application');
     expect(message.content.plainText).not.toContain('Jane Doe');
     expect(message.recipients.to).toEqual([{ address: 'admin@example.com' }]);
+  });
+
+  it('sends a branded candidate referral confirmation', async () => {
+    await sendCandidateReferredEmail({
+      recipient: 'candidate@example.com',
+      providerName: 'Jane Doe',
+      companyName: 'Example Co',
+      jobUrl: 'https://example.com/job',
+      referralsUrl: 'https://offerlens.in/referrals',
+    });
+
+    const [message] = mocks.beginSend.mock.calls[0];
+    expect(message.recipients.to).toEqual([{ address: 'candidate@example.com' }]);
+    expect(message.content.subject).toBe('Your Example Co referral has been submitted via OfferLens');
+    expect(message.content.plainText).toContain('Jane Doe at Example Co, from OfferLens');
+    expect(message.content.plainText).toContain('does not guarantee an interview or offer');
+    expect(message.content.plainText).toContain('https://example.com/job');
+    expect(message.content.html).toContain('View my referrals');
+  });
+
+  it('sends an accepted-provider confirmation', async () => {
+    await sendProviderApprovedEmail({
+      recipient: 'provider@example.com',
+      providerName: 'Jane Doe',
+      companyName: 'Example Co',
+      referralsUrl: 'https://offerlens.in/referrals',
+    });
+
+    const [message] = mocks.beginSend.mock.calls[0];
+    expect(message.recipients.to).toEqual([{ address: 'provider@example.com' }]);
+    expect(message.content.subject).toBe('Your referral provider application at Example Co was accepted via OfferLens');
+    expect(message.content.plainText).toContain('Hi Jane Doe');
+    expect(message.content.plainText).toContain('OfferLens');
+    expect(message.content.html).toContain('Open OfferLens referrals');
   });
 
   it('does not construct a client when sender configuration is invalid', () => {

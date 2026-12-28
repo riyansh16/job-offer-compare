@@ -23,7 +23,7 @@ export async function markInboxJobReferred(jobId: string): Promise<InboxActionRe
   }
   if (process.env.REFERRAL_NOTIFICATIONS_ENABLED === 'true') {
     try {
-      await notifyCandidateReferred(jobId);
+      await notifyCandidateReferred(userId, jobId);
     } catch {
       console.error('Candidate referral email could not be delivered.');
     }

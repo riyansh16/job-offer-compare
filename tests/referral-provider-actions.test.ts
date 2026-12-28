@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   lockUser: vi.fn(),
   sendAdminEmail: vi.fn(),
+  sendApprovedEmail: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -19,7 +20,10 @@ vi.mock('@/lib/db', () => ({ prisma: {
   $transaction: mocks.transaction,
 } }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('@/lib/referrals/email-provider', () => ({ sendProviderApplicationReviewEmail: mocks.sendAdminEmail }));
+vi.mock('@/lib/referrals/email-provider', () => ({
+  sendProviderApplicationReviewEmail: mocks.sendAdminEmail,
+  sendProviderApprovedEmail: mocks.sendApprovedEmail,
+}));
 
 import { applyToRefer, deactivateReferralProvider } from '../src/lib/referrals/provider-actions';
 import { reviewReferralProvider } from '../src/app/admin/referral-providers/actions';
@@ -53,6 +57,7 @@ describe('referral provider actions', () => {
     mocks.company.findUnique.mockResolvedValue({ id: 'company-id', name: 'Example Co' });
     mocks.application.create.mockResolvedValue({ id: 'application-id' });
     mocks.sendAdminEmail.mockResolvedValue(undefined);
+    mocks.sendApprovedEmail.mockResolvedValue(undefined);
     mocks.application.findFirst.mockResolvedValue(null);
     mocks.application.findUnique.mockResolvedValue(null);
     mocks.lockUser.mockResolvedValue([]);
@@ -135,8 +140,12 @@ describe('referral provider actions', () => {
     ['declines', 'REVOKED'],
   ] as const)('allows an admin to %s a pending provider application', async (_label, status) => {
     vi.stubEnv('ADMIN_EMAIL', 'admin@example.com');
+    vi.stubEnv('REFERRAL_PROVIDER_APPLICATION_EMAIL_ENABLED', 'true');
     mocks.auth.mockResolvedValueOnce({ user: { email: 'admin@example.com' } });
     mocks.application.updateMany.mockResolvedValue({ count: 1 });
+    mocks.application.findUnique.mockResolvedValue(status === 'APPROVED'
+      ? { name: 'Jane Doe', email: 'provider@example.com', company: { name: 'Example Co' } }
+      : null);
 
     await reviewReferralProvider(reviewForm(status));
 
@@ -152,5 +161,15 @@ describe('referral provider actions', () => {
       data: { status, reviewedAt: expect.any(Date) },
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/admin/referral-providers');
+    if (status === 'APPROVED') {
+      expect(mocks.sendApprovedEmail).toHaveBeenCalledWith({
+        recipient: 'provider@example.com',
+        providerName: 'Jane Doe',
+        companyName: 'Example Co',
+        referralsUrl: expect.stringMatching(/\/referrals$/),
+      });
+    } else {
+      expect(mocks.sendApprovedEmail).not.toHaveBeenCalled();
+    }
   });
 });

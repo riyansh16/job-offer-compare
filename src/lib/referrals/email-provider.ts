@@ -19,8 +19,16 @@ export type ProviderApplicationReviewEmail = {
 
 export type CandidateReferredEmail = {
   recipient: string;
+  providerName: string;
   companyName: string;
   jobUrl: string;
+  referralsUrl: string;
+};
+
+export type ProviderApprovedEmail = {
+  recipient: string;
+  providerName: string;
+  companyName: string;
   referralsUrl: string;
 };
 
@@ -86,16 +94,50 @@ function createEmailTransport() {
   return { senderAddress, client: new EmailClient(endpoint, credential()) };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function formatEmailHtml(title: string, body: string, actionLabel: string, actionUrl: string, footnote: string): string {
+  const safeTitle = escapeHtml(title);
+  const safeBody = escapeHtml(body).replaceAll('\n', '<br />');
+  const safeActionLabel = escapeHtml(actionLabel);
+  const safeActionUrl = escapeHtml(actionUrl);
+  const safeFootnote = escapeHtml(footnote);
+  return `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,sans-serif;color:#172033">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px">
+      <tr><td style="padding:24px 32px;border-bottom:1px solid #e2e8f0;font-size:20px;font-weight:700;color:#2539a8">OfferLens</td></tr>
+      <tr><td style="padding:32px">
+        <h1 style="margin:0 0 16px;font-size:24px;line-height:32px;color:#172033">${safeTitle}</h1>
+        <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#374151">${safeBody}</p>
+        <table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="border-radius:6px;background:#4f46e5">
+          <a href="${safeActionUrl}" style="display:inline-block;padding:12px 18px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none">${safeActionLabel}</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="padding:20px 32px;border-top:1px solid #e2e8f0;font-size:13px;line-height:20px;color:#64748b">${safeFootnote}</td></tr>
+    </table>
+  </body>
+</html>`;
+}
+
 async function sendEmail(
   client: EmailClient,
   senderAddress: string,
   recipient: string,
   subject: string,
   plainText: string,
+  html: string,
 ): Promise<void> {
   const message = {
     senderAddress,
-    content: { subject, plainText },
+    content: { subject, plainText, html },
     recipients: { to: [{ address: recipient }] },
   };
 
@@ -120,8 +162,15 @@ export function createReferralEmailProvider(): ReferralEmailProvider {
         client,
         senderAddress,
         email.recipient,
-        `New referral opportunities for ${email.companyName}`,
-        `New referral opportunities are available for ${email.companyName}. Sign in to OfferLens to review them: ${email.inboxUrl}\n\nCandidate information is only available after you sign in.`,
+        `New referral requests for ${email.companyName} from OfferLens`,
+        `A candidate submitted a likely-fit role at ${email.companyName}. Open OfferLens at ${email.inboxUrl} to review details and refer.`,
+        formatEmailHtml(
+          `New referral request at ${email.companyName}`,
+          `A candidate submitted a likely-fit role at ${email.companyName}. Open OfferLens to review details and refer.`,
+          'Open provider inbox',
+          email.inboxUrl,
+          'OfferLens only shows candidate information to approved providers. You can withdraw your approval or deactivate your provider account at any time.',
+        ),
       );
     },
   };
@@ -133,8 +182,33 @@ export async function sendCandidateReferredEmail(email: CandidateReferredEmail):
     client,
     senderAddress,
     email.recipient,
-    `You have been referred at ${email.companyName}`,
-    `A referrer at ${email.companyName} marked you as referred for this role: ${email.jobUrl}\n\nSee your referral requests on OfferLens: ${email.referralsUrl}`,
+    `Your ${email.companyName} referral has been submitted via OfferLens`,
+    `${email.providerName} at ${email.companyName}, from OfferLens, marked your referral as submitted.\n\nRole: ${email.jobUrl}\n\nView your referral requests in OfferLens: ${email.referralsUrl}\n\nThis status means the referrer submitted the referral. It does not guarantee an interview or offer.`,
+    formatEmailHtml(
+      `Referral submitted at ${email.companyName}`,
+      `${email.providerName} at ${email.companyName}, from OfferLens, marked your referral as submitted.\n\nRole: ${email.jobUrl}`,
+      'View my referrals',
+      email.referralsUrl,
+      'Being marked as referred does not guarantee an interview, hiring decision or offer.',
+    ),
+  );
+}
+
+export async function sendProviderApprovedEmail(email: ProviderApprovedEmail): Promise<void> {
+  const { senderAddress, client } = createEmailTransport();
+  await sendEmail(
+    client,
+    senderAddress,
+    email.recipient,
+    `Your referral provider application at ${email.companyName} was accepted via OfferLens`,
+    `Hi ${email.providerName},\n\nYour application to offer referrals at ${email.companyName} was accepted via OfferLens. Open OfferLens at ${email.referralsUrl} to view requests for your company.`,
+    formatEmailHtml(
+      `Application accepted at ${email.companyName}`,
+      `Hi ${email.providerName}, your application to offer referrals at ${email.companyName} was accepted via OfferLens.`,
+      'Open OfferLens referrals',
+      email.referralsUrl,
+      'OfferLens provider applications are for employees or eligible representatives of the company listed in the application.',
+    ),
   );
 }
 
@@ -144,7 +218,14 @@ export async function sendProviderApplicationReviewEmail(email: ProviderApplicat
     client,
     senderAddress,
     email.recipient,
-    `New referral provider application for ${email.companyName}`,
-    `A new application to offer referrals at ${email.companyName} is waiting for review. Review it in the OfferLens admin panel: ${email.reviewUrl}`,
+    `Review a new provider application at ${email.companyName}`,
+    `A new application to offer referrals at ${email.companyName} is waiting for review.\n\nOpen the admin review panel: ${email.reviewUrl}`,
+    formatEmailHtml(
+      `New referral provider application`,
+      `Someone applied to offer referrals at ${email.companyName}. The application is waiting for admin review.`,
+      'Review application',
+      email.reviewUrl,
+      'This email is for OfferLens administrators. Do not forward it or share the review link.',
+    ),
   );
 }
