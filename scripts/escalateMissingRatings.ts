@@ -150,6 +150,10 @@ async function main() {
   console.log(`  Still no data: ${result.noData} (likely real Indeed gaps)`);
   console.log(`  Failed:       ${result.failed}`);
   console.log(`  Duration:     ${(result.durationMs / 1000).toFixed(1)}s`);
+  if (result.aborted) {
+    console.error('Stopped early: Gemini refused every key.');
+    process.exitCode = 1;
+  }
 }
 
 main()

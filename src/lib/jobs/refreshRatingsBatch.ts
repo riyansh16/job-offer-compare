@@ -55,6 +55,8 @@ export interface BatchResult {
   withData: number;
   noData: number;
   failed: number;
+  /** True when every Gemini key was refused and the run stopped early. */
+  aborted: boolean;
   durationMs: number;
 }
 
@@ -84,7 +86,8 @@ export async function refreshRatingsBatch(opts: BatchOptions): Promise<BatchResu
     : undefined;
   const failureGate = idFilter
     ? undefined // explicit targetIds override the give-up gate
-    : { ratingsFailureCount: { lt: giveUpAt } };
+    // A company with a rating is known to be findable, so never retire it.
+    : { OR: [{ ratingsFailureCount: { lt: giveUpAt } }, { indeedRating: { not: null } }] };
   const targets = await prisma.company.findMany({
     where: { ...(where ?? {}), ...(idFilter ?? {}), ...(failureGate ?? {}) },
     orderBy: [{ ratingsLastFetchAttemptAt: 'asc' }, { name: 'asc' }],
@@ -224,10 +227,11 @@ export async function refreshRatingsBatch(opts: BatchOptions): Promise<BatchResu
   }
 
   return {
-    attempted: targets.length,
+    attempted: withData + noData + failed,
     withData,
     noData,
     failed,
+    aborted: allKeysExhausted,
     durationMs: Date.now() - start,
   };
 }
